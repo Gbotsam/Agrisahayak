@@ -1,0 +1,186 @@
+{
+  "mcp_version": "1.0.0",
+  "name": "AgriSahayak-MCP-Server",
+  "version": "1.0.0",
+  "description": "Model Context Protocol Server for AgriSahayak agricultural tools.",
+  "tools": [
+    {
+      "name": "geocode_location",
+      "description": "Resolves location names to latitude and longitude coordinates in India.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location_name": {
+            "type": "string",
+            "description": "Name of the city, town, or district."
+          }
+        },
+        "required": [
+          "location_name"
+        ]
+      }
+    },
+    {
+      "name": "get_weather_forecast",
+      "description": "Retrieves weather forecast and rain probability for coordinates.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "Latitude coordinate."
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude coordinate."
+          }
+        },
+        "required": [
+          "lat",
+          "lon"
+        ]
+      }
+    },
+    {
+      "name": "get_market_prices_data",
+      "description": "Retrieves mandi prices, demand levels, and price forecast for commodities.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "commodity": {
+            "type": "string",
+            "description": "Agricultural crop (e.g. rice, wheat, tomato)."
+          },
+          "state": {
+            "type": "string",
+            "description": "Optional Indian state name filter."
+          }
+        },
+        "required": [
+          "commodity"
+        ]
+      }
+    },
+    {
+      "name": "recommend_fertilizer",
+      "description": "Calculates soil NPK nutrient deficits and recommends chemical/organic fertilizers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "crop": {
+            "type": "string",
+            "description": "Target crop type."
+          },
+          "soil_type": {
+            "type": "string",
+            "description": "Soil configuration type (e.g. Loamy, Sandy)."
+          },
+          "n": {
+            "type": "number",
+            "description": "Measured soil Nitrogen (mg/kg)."
+          },
+          "p": {
+            "type": "number",
+            "description": "Measured soil Phosphorus (mg/kg)."
+          },
+          "k": {
+            "type": "number",
+            "description": "Measured soil Potassium (mg/kg)."
+          },
+          "moisture": {
+            "type": "number",
+            "description": "Soil moisture percentage (0-100)."
+          },
+          "weather_rain_prob": {
+            "type": "integer",
+            "description": "Optional forecasted rain probability (%) to trigger wash-off warnings."
+          }
+        },
+        "required": [
+          "crop",
+          "soil_type",
+          "n",
+          "p",
+          "k",
+          "moisture"
+        ]
+      }
+    },
+    {
+      "name": "calculate_yield",
+      "description": "Calculates estimated crop production yield and confidence based on area and weather.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "crop": {
+            "type": "string",
+            "description": "Target crop type."
+          },
+          "area": {
+            "type": "number",
+            "description": "Cultivated land size in hectares."
+          },
+          "rainfall": {
+            "type": "number",
+            "description": "Seasonal rainfall forecast in mm."
+          },
+          "temp": {
+            "type": "number",
+            "description": "Average temperature forecast in Celsius."
+          },
+          "soil_type": {
+            "type": "string",
+            "description": "Optional soil type (e.g. Loamy)."
+          }
+        },
+        "required": [
+          "crop",
+          "area",
+          "rainfall",
+          "temp"
+        ]
+      }
+    },
+    {
+      "name": "search_schemes",
+      "description": "Searches and explains Indian government agricultural benefits, loans, and subsidies.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search phrase matching schemes (e.g. PM-KISAN, loan, subsidy)."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "translate_text",
+      "description": "Translates text strings between English and Indian regional languages.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Source text to translate."
+          },
+          "target_lang": {
+            "type": "string",
+            "description": "Two-letter language code (e.g. hi, ta, te, bn, mr)."
+          },
+          "source_lang": {
+            "type": "string",
+            "description": "Optional source language code (defaults to en)."
+          }
+        },
+        "required": [
+          "text",
+          "target_lang"
+        ]
+      }
+    }
+  ]
+}
