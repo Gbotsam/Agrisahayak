@@ -1,3 +1,11 @@
+import sys
+import os
+
+# Go up one directory level to the root 'agrisahayak' folder
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+# Now your import will work perfectly!
+from configs.config import settings
 import streamlit as st
 import random
 import uuid
@@ -150,7 +158,7 @@ with tab1:
                 f"""
                 <div class="metric-card">
                     <p style="color:#555; font-size:0.9em; margin:0;">📍 Region</p>
-                    <h3 style="color:#2E7D32; margin:5px 0; font-size:1.2em;">{weather_data['formatted_address']}</h3>
+                    <h3 style="color:#2E7D32; margin:5px 0; font-size:1.2em;">{weather_data.get('formatted_address', 'N/A')}</h3>
                     <p style="color:#33691E; font-size:0.85em; margin:0;">Coords: {round(weather_data['lat'],2)}, {round(weather_data['lon'],2)}</p>
                 </div>
                 """, 
