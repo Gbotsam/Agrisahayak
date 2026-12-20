@@ -1,0 +1,33 @@
+version: "3.1"
+
+intents:
+  - greet
+  - weather
+  - market
+  - crop_disease
+  - fertilizer
+  - yield
+  - government_schemes
+
+entities:
+  - crop
+  - location
+
+slots:
+  crop:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: crop
+  location:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: location
+
+responses:
+  utter_greet:
+    - text: "Namaste! I am AgriSahayak. Ask me about weather, crop diseases, fertilizers, yield, mandi prices, or government schemes."
+
+actions:
+  - action_query_agrisahayak

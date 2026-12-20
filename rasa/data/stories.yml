@@ -1,0 +1,37 @@
+version: "3.1"
+
+stories:
+  - story: greet farmer
+    steps:
+      - intent: greet
+      - action: utter_greet
+
+  - story: answer weather via backend
+    steps:
+      - intent: weather
+      - action: action_query_agrisahayak
+
+  - story: answer market via backend
+    steps:
+      - intent: market
+      - action: action_query_agrisahayak
+
+  - story: answer crop disease via backend
+    steps:
+      - intent: crop_disease
+      - action: action_query_agrisahayak
+
+  - story: answer fertilizer via backend
+    steps:
+      - intent: fertilizer
+      - action: action_query_agrisahayak
+
+  - story: answer yield via backend
+    steps:
+      - intent: yield
+      - action: action_query_agrisahayak
+
+  - story: answer schemes via backend
+    steps:
+      - intent: government_schemes
+      - action: action_query_agrisahayak

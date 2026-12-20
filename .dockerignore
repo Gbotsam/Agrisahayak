@@ -1,0 +1,73 @@
+# Version control & CI
+
+.git
+
+.gitignore
+
+.github
+
+
+
+# Local virtual environments
+
+venv
+
+venvsource
+
+.venv
+
+env
+
+
+
+# Python & test caches
+
+__pycache__
+
+*.py[cod]
+
+.pytest_cache
+
+.coverage
+
+htmlcov
+
+
+
+# Secrets & local databases
+
+.env
+
+.env.*
+
+*.db
+
+*.sqlite
+
+*.sqlite3
+
+
+
+# Local-only UI, docs, and tests not needed in the backend image
+
+frontend
+
+docs
+
+tests
+
+requirements-frontend.txt
+
+
+
+# Editor & OS files
+
+.vscode
+
+.idea
+
+.DS_Store
+
+Thumbs.db
+
+*.log

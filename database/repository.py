@@ -1,14 +1,33 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any, Optional
-from sqlalchemy.orm import Session
-from database.db import ConversationHistory, DiseaseDetectionLog, YieldPredictionLog, MarketPriceCache
 import datetime
+from sqlalchemy.orm import Session
+
+from database.db import (
+    ConversationHistory,
+    DiseaseDetectionLog,
+    YieldPredictionLog,
+    MarketPriceCache,
+)
+
+
+def _utc_now() -> datetime.datetime:
+    """Return timezone-aware UTC timestamp (replaces deprecated utcnow)."""
+    return datetime.datetime.now(datetime.timezone.utc)
+
 
 class IRepository(ABC):
     """Abstract interface repository to comply with dependency inversion principles."""
-    
+
     @abstractmethod
-    def save_chat_message(self, session_id: str, role: str, content: str, language: str, agent_used: Optional[str] = None) -> Any:
+    def save_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        language: str,
+        agent_used: Optional[str] = None,
+    ) -> Any:
         pass
 
     @abstractmethod
@@ -16,7 +35,15 @@ class IRepository(ABC):
         pass
 
     @abstractmethod
-    def log_disease_detection(self, crop: str, disease_name: str, confidence: float, details: Dict[str, Any], session_id: Optional[str] = None, image_path: Optional[str] = None) -> Any:
+    def log_disease_detection(
+        self,
+        crop: str,
+        disease_name: str,
+        confidence: float,
+        details: Dict[str, Any],
+        session_id: Optional[str] = None,
+        image_path: Optional[str] = None,
+    ) -> Any:
         pass
 
     @abstractmethod
@@ -24,7 +51,16 @@ class IRepository(ABC):
         pass
 
     @abstractmethod
-    def log_yield_prediction(self, crop: str, area: float, rainfall: float, temperature: float, predicted_yield: float, confidence: float, soil_type: Optional[str] = None) -> Any:
+    def log_yield_prediction(
+        self,
+        crop: str,
+        area: float,
+        rainfall: float,
+        temperature: float,
+        predicted_yield: float,
+        confidence: float,
+        soil_type: Optional[str] = None,
+    ) -> Any:
         pass
 
     @abstractmethod
@@ -36,7 +72,9 @@ class IRepository(ABC):
         pass
 
     @abstractmethod
-    def get_market_prices(self, commodity: Optional[str] = None, state: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_market_prices(
+        self, commodity: Optional[str] = None, state: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
         pass
 
 
@@ -46,14 +84,21 @@ class SqliteRepository(IRepository):
     def __init__(self, db_session: Session):
         self.db = db_session
 
-    def save_chat_message(self, session_id: str, role: str, content: str, language: str, agent_used: Optional[str] = None) -> ConversationHistory:
+    def save_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        language: str,
+        agent_used: Optional[str] = None,
+    ) -> ConversationHistory:
         msg = ConversationHistory(
             session_id=session_id,
             role=role,
             content=content,
             language=language,
             agent_used=agent_used,
-            timestamp=datetime.datetime.utcnow()
+            timestamp=_utc_now(),
         )
         self.db.add(msg)
         self.db.commit()
@@ -74,12 +119,20 @@ class SqliteRepository(IRepository):
                 "content": r.content,
                 "language": r.language,
                 "agent_used": r.agent_used,
-                "timestamp": r.timestamp.isoformat()
+                "timestamp": r.timestamp.isoformat(),
             }
             for r in records
         ]
 
-    def log_disease_detection(self, crop: str, disease_name: str, confidence: float, details: Dict[str, Any], session_id: Optional[str] = None, image_path: Optional[str] = None) -> DiseaseDetectionLog:
+    def log_disease_detection(
+        self,
+        crop: str,
+        disease_name: str,
+        confidence: float,
+        details: Dict[str, Any],
+        session_id: Optional[str] = None,
+        image_path: Optional[str] = None,
+    ) -> DiseaseDetectionLog:
         record = DiseaseDetectionLog(
             session_id=session_id,
             crop=crop.title(),
@@ -87,7 +140,7 @@ class SqliteRepository(IRepository):
             confidence=confidence,
             image_path=image_path,
             details=details,
-            timestamp=datetime.datetime.utcnow()
+            timestamp=_utc_now(),
         )
         self.db.add(record)
         self.db.commit()
@@ -109,12 +162,21 @@ class SqliteRepository(IRepository):
                 "confidence": r.confidence,
                 "image_path": r.image_path,
                 "details": r.details,
-                "timestamp": r.timestamp.isoformat()
+                "timestamp": r.timestamp.isoformat(),
             }
             for r in records
         ]
 
-    def log_yield_prediction(self, crop: str, area: float, rainfall: float, temperature: float, predicted_yield: float, confidence: float, soil_type: Optional[str] = None) -> YieldPredictionLog:
+    def log_yield_prediction(
+        self,
+        crop: str,
+        area: float,
+        rainfall: float,
+        temperature: float,
+        predicted_yield: float,
+        confidence: float,
+        soil_type: Optional[str] = None,
+    ) -> YieldPredictionLog:
         record = YieldPredictionLog(
             crop=crop.title(),
             area=area,
@@ -123,7 +185,7 @@ class SqliteRepository(IRepository):
             soil_type=soil_type,
             predicted_yield=predicted_yield,
             confidence=confidence,
-            timestamp=datetime.datetime.utcnow()
+            timestamp=_utc_now(),
         )
         self.db.add(record)
         self.db.commit()
@@ -147,7 +209,7 @@ class SqliteRepository(IRepository):
                 "soil_type": r.soil_type,
                 "predicted_yield": r.predicted_yield,
                 "confidence": r.confidence,
-                "timestamp": r.timestamp.isoformat()
+                "timestamp": r.timestamp.isoformat(),
             }
             for r in records
         ]
@@ -160,7 +222,7 @@ class SqliteRepository(IRepository):
                 .filter(
                     MarketPriceCache.commodity == record["commodity"],
                     MarketPriceCache.market_name == record["market_name"],
-                    MarketPriceCache.state == record["state"]
+                    MarketPriceCache.state == record["state"],
                 )
                 .first()
             )
@@ -168,8 +230,10 @@ class SqliteRepository(IRepository):
                 existing.min_price = record["min_price"]
                 existing.max_price = record["max_price"]
                 existing.modal_price = record["modal_price"]
-                existing.predicted_next_month_price = record.get("predicted_next_month_price")
-                existing.updated_date = datetime.datetime.utcnow()
+                existing.predicted_next_month_price = record.get(
+                    "predicted_next_month_price"
+                )
+                existing.updated_date = _utc_now()
             else:
                 db_record = MarketPriceCache(
                     commodity=record["commodity"],
@@ -180,18 +244,20 @@ class SqliteRepository(IRepository):
                     modal_price=record["modal_price"],
                     predicted_next_month_price=record.get("predicted_next_month_price"),
                     price_unit=record.get("price_unit", "INR/Quintal"),
-                    updated_date=datetime.datetime.utcnow()
+                    updated_date=_utc_now(),
                 )
                 self.db.add(db_record)
         self.db.commit()
 
-    def get_market_prices(self, commodity: Optional[str] = None, state: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_market_prices(
+        self, commodity: Optional[str] = None, state: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
         query = self.db.query(MarketPriceCache)
         if commodity:
             query = query.filter(MarketPriceCache.commodity.ilike(f"%{commodity}%"))
         if state:
             query = query.filter(MarketPriceCache.state.ilike(f"%{state}%"))
-        
+
         records = query.order_by(MarketPriceCache.commodity.asc()).all()
         return [
             {
@@ -203,7 +269,7 @@ class SqliteRepository(IRepository):
                 "modal_price": r.modal_price,
                 "predicted_next_month_price": r.predicted_next_month_price,
                 "price_unit": r.price_unit,
-                "updated_date": r.updated_date.isoformat()
+                "updated_date": r.updated_date.isoformat(),
             }
             for r in records
         ]

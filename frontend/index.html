@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriSahayak — Smart Agriculture AI Assistant</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet (OpenStreetMap) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <!-- Chart.js for interactive analytics visuals -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">🌱</div>
+        <div>
+          <h2>AgriSahayak</h2>
+          <p class="brand-sub" data-i18n="sidebar_sub">Your Agentic AI Assistant for Smart Agriculture</p>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="control-group">
+        <label for="languageSelect">🗣️ <span data-i18n="choose_lang">Choose Language / भाषा चुनें</span></label>
+        <select id="languageSelect">
+          <option value="en">English</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="as">Assamese (অসমীয়া)</option>
+          <option value="bn">Bengali (বাংলা)</option>
+          <option value="ta">Tamil (தமிழ்)</option>
+          <option value="te">Telugu (తెలుగు)</option>
+          <option value="kn">Kannada (ಕನ್ನಡ)</option>
+          <option value="ml">Malayalam (മലയാളം)</option>
+          <option value="mr">Marathi (मराठी)</option>
+          <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+          <option value="gu">Gujarati (ગુજરાતી)</option>
+          <option value="or">Odia (ଓড়িয়া)</option>
+          <option value="ur">Urdu (اردو)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="locationInput">📍 <span data-i18n="your_location">Your Location / आपका स्थान</span></label>
+        <div class="input-row">
+          <input id="locationInput" type="text" value="Ludhiana" placeholder="e.g. Ludhiana, Pune, Guwahati" />
+          <button id="applyLocationBtn" class="btn btn-sm btn-primary" type="button">Go</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="sessionInput">🔑 Session ID</label>
+        <input id="sessionInput" type="text" readonly />
+      </div>
+
+      <div class="control-group">
+        <label for="backendUrlInput">🔗 Backend API URL</label>
+        <div class="input-row">
+          <input id="backendUrlInput" type="url" placeholder="http://localhost:8000" />
+          <button id="saveBackendBtn" class="btn btn-sm btn-outline" type="button">Set</button>
+        </div>
+        <small class="hint-text">Point to localhost:8000 or your Render / Cloud Run URL.</small>
+      </div>
+
+      <div class="control-group row-between">
+        <span>🌙 Dark Mode</span>
+        <label class="switch">
+          <input id="darkModeToggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="tip-card">
+        <h5>💡 Quick Tip</h5>
+        <p>Upload a crop leaf photo in <strong>Crop Health Overview</strong> for instant AI diagnosis, or use the <strong>AI Advisor Chat</strong> in 13 Indian languages.</p>
+      </div>
+
+      <footer class="sidebar-footer">
+        <small>© 2026 AgriSahayak Open-Source AI • FastAPI + ADK + Leaflet</small>
+      </footer>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="top-header">
+        <div class="header-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <div>
+            <h1>🌾 AgriSahayak <span class="hindi-title">(कृषि सहायक)</span></h1>
+            <p class="tagline" data-i18n="tagline">An Agentic AI Farmer Assistant for Smart Agriculture</p>
+          </div>
+        </div>
+        <div class="header-status">
+          <span id="apiStatusPill" class="status-pill status-checking">● Checking API...</span>
+        </div>
+      </header>
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs-bar" role="tablist" aria-label="Dashboard Sections">
+        <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">🏡 <span data-i18n="tab_dashboard">Home Dashboard</span></button>
+        <button class="tab-btn" data-tab="disease" role="tab">🩺 <span data-i18n="tab_disease">Crop Health Overview</span></button>
+        <button class="tab-btn" data-tab="fertilizer" role="tab">🧪 <span data-i18n="tab_fertilizer">Recommended Fertilizers</span></button>
+        <button class="tab-btn" data-tab="yield" role="tab">📊 <span data-i18n="tab_yield">Yield Estimation</span></button>
+        <button class="tab-btn" data-tab="market" role="tab">📈 <span data-i18n="tab_market">Market Price Graph</span></button>
+        <button class="tab-btn" data-tab="chat" role="tab">💬 <span data-i18n="tab_chat">AI Advisor Chat</span></button>
+        <button class="tab-btn" data-tab="schemes" role="tab">📄 <span data-i18n="tab_schemes">Government Benefits</span></button>
+      </nav>
+
+      <!-- TAB 1: HOME DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="section-head">
+          <h2 data-i18n="current_weather">Current Weather</h2>
+          <button id="refreshDashboardBtn" class="btn btn-sm btn-outline" type="button">↻ Refresh</button>
+        </div>
+
+        <div class="cards-grid-4">
+          <div class="metric-card" id="cardTemp">
+            <p class="card-label">🌦️ <span data-i18n="current_weather">Current Weather</span></p>
+            <h3 class="card-value" id="weatherTemp">-- °C</h3>
+            <p class="card-sub" id="weatherDesc">Loading forecast...</p>
+          </div>
+          <div class="metric-card" id="cardRain">
+            <p class="card-label">🌧️ <span data-i18n="rain_prob">Today's Rainfall Probability</span></p>
+            <h3 class="card-value" id="weatherRain">--%</h3>
+            <p class="card-sub" id="weatherRainAdvice">Checking leaching risk...</p>
+          </div>
+          <div class="metric-card">
+            <p class="card-label">💧 Humidity</p>
+            <h3 class="card-value" id="weatherHumidity">--%</h3>
+            <p class="card-sub" id="weatherWind">Wind Speed: -- m/s</p>
+          </div>
+          <div class="metric-card">
+            <p class="card-label">📍 Region</p>
+            <h3 class="card-value card-value-sm" id="weatherRegion">--</h3>
+            <p class="card-sub" id="weatherCoords">Coords: --, --</p>
+          </div>
+        </div>
+
+        <!-- 24-Hour Forecast + Interactive OpenStreetMap Leaflet -->
+        <div class="split-2">
+          <div class="panel-card">
+            <div class="panel-title-row">
+              <h3>🗺️ Interactive Farm Map (OpenStreetMap + Leaflet)</h3>
+              <span class="badge-green" id="mapProviderBadge">OSM</span>
+            </div>
+            <div id="farmMap" class="leaflet-map"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3>🕒 Next 24-Hour Forecast</h3>
+            <div id="forecastStrip" class="forecast-strip"></div>
+          </div>
+        </div>
+
+        <!-- Mandi Snapshot -->
+        <div class="panel-card">
+          <div class="section-head">
+            <h3>📈 <span data-i18n="market_graph">Market Price Graph</span> (Mandi Snapshot)</h3>
+          </div>
+          <div class="filter-row">
+            <div class="control-group">
+              <label for="dashCropSelect">Select Crop</label>
+              <select id="dashCropSelect">
+                <option>Rice</option><option>Wheat</option><option>Maize</option>
+                <option>Tomato</option><option>Potato</option><option>Cotton</option>
+                <option>Sugarcane</option><option>Banana</option><option>Mango</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="dashStateSelect">Select State</label>
+              <select id="dashStateSelect">
+                <option>Punjab</option><option>Haryana</option><option>Maharashtra</option>
+                <option>Uttar Pradesh</option><option>Karnataka</option><option>Gujarat</option>
+                <option>Andhra Pradesh</option><option>Assam</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="cards-grid-3">
+            <div class="kpi-mini">
+              <span>Modal Price</span>
+              <strong id="dashModalPrice">₹ -- / Qtl</strong>
+            </div>
+            <div class="kpi-mini">
+              <span>Price Range</span>
+              <strong id="dashPriceRange">₹ -- - ₹ --</strong>
+            </div>
+            <div class="kpi-mini">
+              <span>Demand Status</span>
+              <strong id="dashDemand">--</strong>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="dashMarketChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CROP DISEASE DETECTION -->
+      <section id="tab-disease" class="tab-panel">
+        <div class="section-head">
+          <h2 data-i18n="disease_detections">Disease Detections</h2>
+        </div>
+        <p class="muted-lead">Upload a plant leaf image to run OpenCV validation + Gemini Vision disease diagnosis.</p>
+
+        <div class="split-2">
+          <div class="panel-card">
+            <div class="control-group">
+              <label for="diseaseCropSelect">Crop Type</label>
+              <select id="diseaseCropSelect">
+                <option>Rice</option><option>Wheat</option><option>Maize</option>
+                <option>Tomato</option><option>Potato</option><option>Cotton</option>
+                <option>Sugarcane</option><option>Banana</option><option>Mango</option>
+              </select>
+            </div>
+
+            <div id="dropZone" class="drop-zone">
+              <input id="diseaseImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <div class="drop-zone-inner">
+                <span class="drop-icon">📸</span>
+                <p><strong>Click to upload</strong> or drag &amp; drop a leaf photo</p>
+                <small>PNG, JPG, WEBP up to 5 MB</small>
+              </div>
+            </div>
+
+            <div id="imagePreviewWrap" class="preview-wrap hidden">
+              <img id="diseaseImagePreview" alt="Uploaded leaf specimen" />
+            </div>
+
+            <button id="analyzeDiseaseBtn" class="btn btn-primary btn-block" type="button" disabled>
+              🧬 Analyze Crop Health
+            </button>
+          </div>
+
+          <div class="panel-card">
+            <h3>Diagnostic Report</h3>
+            <div id="diseaseResultBox" class="empty-state">
+              Upload a leaf specimen and click <strong>Analyze Crop Health</strong> to view symptoms, causes, prevention, and pesticide guidance.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FERTILIZER RECOMMENDATION -->
+      <section id="tab-fertilizer" class="tab-panel">
+        <div class="section-head">
+          <h2 data-i18n="recommended_fertilizers">Recommended Fertilizers</h2>
+        </div>
+        <p class="muted-lead">Adjust soil NPK readings and moisture to compute deficits and rain-aware timing advice.</p>
+
+        <div class="split-2">
+          <div class="panel-card">
+            <div class="control-group">
+              <label for="fertCropSelect">Target Crop</label>
+              <select id="fertCropSelect">
+                <option>Rice</option><option>Wheat</option><option>Maize</option>
+                <option>Tomato</option><option>Potato</option><option>Cotton</option>
+                <option>Sugarcane</option><option>Banana</option><option>Mango</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="fertSoilSelect">Soil Type</label>
+              <select id="fertSoilSelect">
+                <option>Loamy</option><option>Clayey</option><option>Sandy</option>
+                <option>Black Soil</option><option>Red Soil</option>
+              </select>
+            </div>
+
+            <div class="slider-group">
+              <div class="row-between"><label for="fertN">Nitrogen (N)</label><span id="fertNVal">45 mg/kg</span></div>
+              <input id="fertN" type="range" min="0" max="200" step="1" value="45" />
+            </div>
+
+            <div class="slider-group">
+              <div class="row-between"><label for="fertP">Phosphorus (P)</label><span id="fertPVal">30 mg/kg</span></div>
+              <input id="fertP" type="range" min="0" max="200" step="1" value="30" />
+            </div>
+
+            <div class="slider-group">
+              <div class="row-between"><label for="fertK">Potassium (K)</label><span id="fertKVal">25 mg/kg</span></div>
+              <input id="fertK" type="range" min="0" max="300" step="1" value="25" />
+            </div>
+
+            <div class="slider-group">
+              <div class="row-between"><label for="fertMoisture">Soil Moisture</label><span id="fertMoistureVal">45%</span></div>
+              <input id="fertMoisture" type="range" min="0" max="100" step="1" value="45" />
+            </div>
+
+            <button id="calcFertilizerBtn" class="btn btn-primary btn-block" type="button">🧪 Calculate Fertilizer Plan</button>
+          </div>
+
+          <div class="panel-card" id="fertilizerResultBox">
+            <div class="empty-state">Click <strong>Calculate Fertilizer Plan</strong> to generate NPK deficits and organic/chemical recommendations.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: YIELD ESTIMATION -->
+      <section id="tab-yield" class="tab-panel">
+        <div class="section-head">
+          <h2 data-i18n="yield_estimation">Yield Estimation</h2>
+        </div>
+        <p class="muted-lead">Simulate production across drought, ideal, and excessive rainfall scenarios.</p>
+
+        <div class="split-2">
+          <div class="panel-card">
+            <div class="control-group">
+              <label for="yieldCropSelect">Crop to Predict</label>
+              <select id="yieldCropSelect">
+                <option>Rice</option><option>Wheat</option><option>Maize</option>
+                <option>Tomato</option><option>Potato</option><option>Cotton</option>
+                <option>Sugarcane</option><option>Banana</option><option>Mango</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="yieldAreaInput">Cultivation Area (Hectares)</label>
+              <input id="yieldAreaInput" type="number" min="0.1" max="500" step="0.1" value="2.5" />
+            </div>
+            <div class="slider-group">
+              <div class="row-between"><label for="yieldTemp">Avg Seasonal Temp (°C)</label><span id="yieldTempVal">25 °C</span></div>
+              <input id="yieldTemp" type="range" min="10" max="45" step="0.5" value="25" />
+            </div>
+            <div class="slider-group">
+              <div class="row-between"><label for="yieldRain">Seasonal Rainfall (mm)</label><span id="yieldRainVal">850 mm</span></div>
+              <input id="yieldRain" type="range" min="100" max="3000" step="25" value="850" />
+            </div>
+            <div class="control-group">
+              <label for="yieldSoilSelect">Soil Type</label>
+              <select id="yieldSoilSelect">
+                <option>Loamy</option><option>Clayey</option><option>Sandy</option><option>Black Soil</option>
+              </select>
+            </div>
+            <button id="calcYieldBtn" class="btn btn-primary btn-block" type="button">📊 Estimate Yield</button>
+          </div>
+
+          <div class="panel-card">
+            <div class="cards-grid-2">
+              <div class="kpi-mini"><span>Predicted Output</span><strong id="yieldTotalVal">-- MT</strong></div>
+              <div class="kpi-mini"><span>Productivity</span><strong id="yieldPerHaVal">-- MT/Ha</strong></div>
+            </div>
+            <div class="confidence-wrap">
+              <div class="row-between"><small>Model Confidence</small><small id="yieldConfVal">--%</small></div>
+              <div class="progress-track"><div id="yieldConfBar" class="progress-fill"></div></div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="yieldScenarioChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MARKET INTELLIGENCE -->
+      <section id="tab-market" class="tab-panel">
+        <div class="section-head">
+          <h2 data-i18n="market_graph">Market Price Graph</h2>
+        </div>
+        <div class="panel-card">
+          <div class="filter-row">
+            <div class="control-group">
+              <label for="mktCropSelect">Commodity</label>
+              <select id="mktCropSelect">
+                <option>Rice</option><option>Wheat</option><option>Maize</option>
+                <option>Tomato</option><option>Potato</option><option>Cotton</option>
+                <option>Sugarcane</option><option>Banana</option><option>Mango</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="mktStateSelect">State</label>
+              <select id="mktStateSelect">
+                <option>Punjab</option><option>Haryana</option><option>Maharashtra</option>
+                <option>Uttar Pradesh</option><option>Karnataka</option><option>Gujarat</option>
+                <option>Andhra Pradesh</option><option>Assam</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="mktAdviceBanner" class="advice-banner">Loading market outlook...</div>
+
+          <div class="chart-wrap">
+            <canvas id="mktTrendChart"></canvas>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mandi</th>
+                  <th>State</th>
+                  <th>Min (₹)</th>
+                  <th>Modal (₹)</th>
+                  <th>Max (₹)</th>
+                  <th>Next Month Forecast (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="mktTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: AI ADVISORY CHAT -->
+      <section id="tab-chat" class="tab-panel">
+        <div class="section-head">
+          <h2>💬 AgriSahayak Agentic Advisor Chat</h2>
+        </div>
+        <p class="muted-lead">Ask naturally in your selected language — coordinated by Google ADK / Rasa NLU + IndicTrans2.</p>
+
+        <div class="quick-prompts">
+          <button class="chip-btn" data-prompt="My rice leaves have yellow spots. What should I do?">🌾 Yellow spots on rice leaves</button>
+          <button class="chip-btn" data-prompt="Will it rain tomorrow in Ludhiana and should I apply fertilizer?">🌧️ Rain &amp; fertilizer timing</button>
+          <button class="chip-btn" data-prompt="What is the wheat market price and best time to sell?">📈 Wheat mandi rates</button>
+          <button class="chip-btn" data-prompt="What government subsidy or loan schemes can I apply for?">🏛️ Subsidies &amp; KCC</button>
+        </div>
+
+        <div class="panel-card chat-box">
+          <div id="chatMessages" class="chat-messages">
+            <div class="chat-bubble assistant">
+              <div class="bubble-meta">🤖 AgriSahayak AI</div>
+              <p>Namaste! Ask me about crop diseases, weather, fertilizers, yield estimation, mandi prices, or government schemes.</p>
+            </div>
+          </div>
+
+          <form id="chatForm" class="chat-form">
+            <input id="chatInput" type="text" placeholder="Type your farming question..." autocomplete="off" required />
+            <button id="chatSendBtn" class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 7: GOVERNMENT BENEFITS & REPORTS -->
+      <section id="tab-schemes" class="tab-panel">
+        <div class="section-head">
+          <h2 data-i18n="gov_benefits">Government Benefits</h2>
+        </div>
+
+        <div class="panel-card">
+          <div class="control-group">
+            <label for="schemeSearchInput">🔍 Search Schemes (e.g. PM-KISAN, KCC, PMFBY, irrigation)</label>
+            <div class="input-row">
+              <input id="schemeSearchInput" type="text" placeholder="Search by keyword..." />
+              <button id="schemeSearchBtn" class="btn btn-primary" type="button">Search</button>
+            </div>
+          </div>
+          <div id="schemesList" class="schemes-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>📄 Export Advisory Reports</h3>
+          <p class="muted-lead">Download your current session conversation history (requires at least one chat message in this session).</p>
+          <div class="export-actions">
+            <button class="btn btn-primary" type="button" data-export="pdf">📥 Download PDF</button>
+            <button class="btn btn-outline" type="button" data-export="csv">📥 Export CSV</button>
+            <button class="btn btn-outline" type="button" data-export="json">📥 Save JSON</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

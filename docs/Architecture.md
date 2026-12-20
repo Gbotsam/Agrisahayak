@@ -1,66 +1,56 @@
 # System Architecture
 
-This document describes the high-level system architecture of the AgriSahayak repository.
+This document describes the high-level system architecture of the AgriSahayak open-source backend and MCP server.
 
 ## Components Layout
 
-AgriSahayak is split into three main architecture layers:
-1. **Presentation Layer (Streamlit Frontend):** A responsive, web-based farmer dashboard supporting file uploads, charts, forms, and translations.
-2. **Application Layer (FastAPI Backend):** REST endpoints that receive requests, invoke the database repository, and coordinate multi-agent workflows.
-3. **Domain Layer (Google ADK Agents & Tools):** Independent, task-specific AI agents that call agricultural tools to perform calculations, forecasts, translations, and disease diagnostics.
+AgriSahayak is structured into decoupled layers:
+1. **Interface Layer (FastAPI REST API & MCP Server):**
+   - REST endpoints (`/docs` Swagger UI) consumed by web/mobile apps, Leaflet map clients, or Rasa custom actions.
+   - `mcp_server.py` exposing agricultural tools over JSON-RPC stdio for external LLM hosts.
+2. **Orchestration Layer (Google ADK Pattern + Optional Rasa NLU):**
+   - `MasterAgent` (or Rasa NLU `/model/parse` when `CHAT_PROVIDER=rasa`) classifies intent and extracts crop/location/soil entities.
+   - `WorkflowOrchestrator` runs Stage 1 independent agents concurrently (`weather`, `market`, `crop_disease`, `government_schemes`), then Stage 2 weather-dependent tools (`fertilizer`, `yield`), and aggregates results via `ResponseSynthesizer` and `TranslationAgent` (IndicTrans2 or Gemini).
+3. **Domain & Data Layer:**
+   - Isolated `agents/`, `tools/` (OpenWeather, OpenStreetMap Nominatim + Leaflet metadata, IndicTrans2, Mandi, Yield, NPK, Schemes), and `models/` (`DiseaseClassifier`).
+   - `IRepository` + `SqliteRepository` via SQLAlchemy for pluggable SQLite/PostgreSQL persistence.
 
 ```
 +--------------------------------------------------------+
-|                   Streamlit Frontend                   |
-|  - Dashboard   - Crop Doctor  - Soil   - Advisor Chat  |
+|  External Clients (Web/Mobile, Leaflet, Rasa, MCP Host)|
 +---------------------------+----------------------------+
-                            | HTTP / CORS
+                            | HTTP / JSON-RPC
                             v
 +--------------------------------------------------------+
-|                    FastAPI Backend                     |
-|  - Main Server   - REST API Routes  - Report Generator |
+|             FastAPI Backend & MCP Server               |
+|  - /chat  - /predict-disease  - /weather  - /map-config|
+|  - /fertilizer  - /yield  - /market  - /schemes        |
+|  - /translate  - /report  - mcp_server.py              |
 +---------------------------+----------------------------+
                             | Coordinates
                             v
 +--------------------------------------------------------+
-|              Google ADK Workflow Orchestrator          |
-|  - Intent Detection   - Task Planner  - Agent Router   |
-|  - Parallel Exec      - Memory        - Synthesizer    |
-+----+----------------------+-----------------------+----+
-     |                      |                       |
-     v                      v                       v
-+---------+            +---------+             +---------+
-| Weather |            | Disease |             | Market  |
-|  Agent  |            |  Agent  |             |  Agent  |
-+---------+            +---------+             +---------+
+|            WorkflowOrchestrator (ADK Pattern)          |
+|  - Intent Detection (Gemini / Rasa NLU)                |
+|  - Stage 1 Parallel Exec -> Stage 2 Dependent Exec     |
+|  - Memory -> Synthesizer -> IndicTrans2 / Gemini       |
++--------------------------------------------------------+
 ```
 
 ---
 
 ## Clean Architecture & SOLID Principles
 
-We adhere strictly to SOLID software engineering principles to make the codebase maintainable and extensible:
-
-- **Single Responsibility Principle (SRP):** Each agent focuses on a single agricultural area (e.g. `WeatherAgent` does not evaluate market prices or recommend fertilizer, keeping prompts and tools decoupled).
-- **Open/Closed Principle (OCP):** New crops can be added to the yield multipliers or disease classifiers by updating settings tables without altering agent orchestration code.
-- **Liskov Substitution Principle (LSP):** Base classes like `BaseAgent` define standardized signatures, ensuring that sub-agents can be invoked interchangeably by the runner.
-- **Interface Segregation Principle (ISP):** The database layers separate client queries from internal operations via the `IRepository` abstraction contract.
-- **Dependency Inversion Principle (DIP):** The orchestrator depends on the abstract `IRepository` interface. The actual database implementation (SQLite or PostgreSQL) is injected dynamically on startup.
-
----
-
-## Database Layer
-
-The database uses SQLAlchemy to implement the Repository Pattern:
-- **`IRepository` interface:** Outlines contract methods for chats, disease detections, market caches, and yield logs.
-- **`SqliteRepository`:** Implements `IRepository` targets for SQLite querying.
-- Database models (`ConversationHistory`, `DiseaseDetectionLog`, etc.) are isolated from the business logic.
+- **Single Responsibility Principle (SRP):** Each agent and tool handles one agricultural domain.
+- **Open/Closed Principle (OCP):** New crops, schemes, or translation/map/chat providers can be plugged in via config without modifying orchestrator logic.
+- **Liskov Substitution Principle (LSP):** `BaseAgent` defines a unified interface for all specialized agents.
+- **Interface Segregation Principle (ISP) & Dependency Inversion (DIP):** `WorkflowOrchestrator` and routes depend on `IRepository` abstractions rather than raw SQLite queries.
 
 ---
 
 ## Security Configuration
 
-- **API Keys Environment:** All sensitive secrets are read from the environment or `.env` templates via `Pydantic Settings`.
-- **CORS Configuration:** Backend routes specify strict CORS origin restrictions to prevent unauthorized cross-site requests.
-- **Data Validation:** FastAPI route request models validate field types and limits before execution.
-- **Rate Limiting Configuration:** Rate-limiting parameters are defined per route to secure the API against abuse.
+- **Secrets via `.env`:** Loaded through `pydantic-settings` (`configs/config.py`) and excluded via `.gitignore`.
+- **Upload Validation:** `/predict-disease` validates MIME types (`image/jpeg`, `image/png`, `image/webp`), enforces a 5 MB upload cap, and sanitizes filenames.
+- **CORS Configuration:** Configurable via `CORS_ORIGINS` with safe `allow_credentials` handling.
+- **Safe Report Generation:** XML/HTML escaping (`xml_escape`) prevents ReportLab crashes on special characters in chat histories.

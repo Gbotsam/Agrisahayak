@@ -38,3 +38,32 @@ def test_response_synthesizer_mocking():
     assert "Market Rates" in final_output
     assert "Rice modal price" in final_output
     assert "Temp is 28C" in final_output
+
+
+def test_master_agent_rasa_planning(monkeypatch):
+    from agents import master as master_module
+    from configs.config import settings
+
+    class _FakeRasaResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "intent": {"name": "fertilizer", "confidence": 0.91},
+                "entities": [
+                    {"entity": "crop", "value": "rice"},
+                    {"entity": "location", "value": "Guwahati"},
+                ],
+            }
+
+    monkeypatch.setattr(settings, "CHAT_PROVIDER", "rasa")
+    monkeypatch.setattr(settings, "RASA_API_URL", "http://localhost:5005")
+    monkeypatch.setattr(
+        master_module.requests, "post", lambda url, json=None, timeout=4: _FakeRasaResponse()
+    )
+
+    agent = MasterAgent()
+    plan = agent.plan_workflow("What fertilizer for rice in Guwahati?")
+    assert plan["agents_to_invoke"] == ["fertilizer"]
+    assert plan["extracted_entities"] == {"crop": "rice", "location": "Guwahati"}
+    assert plan["nlu_provider"] == "rasa"

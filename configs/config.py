@@ -1,4 +1,3 @@
-import os
 import logging
 from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,40 +9,61 @@ logging.basicConfig(
 )
 logger = logging.getLogger("AgriSahayak.Config")
 
+
 class Settings(BaseSettings):
     """AgriSahayak configuration settings."""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
     )
 
-    # Gemini & AI APIs
-    GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY", None)
-    GEMINI_MODEL: str = "gemini-1.5-flash"  # Default model for standard fast inferences
+    # 1. Gemini & AI APIs
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
-    # Weather & Geocoding
-    OPENWEATHER_API_KEY: Optional[str] = os.getenv("OPENWEATHER_API_KEY", None)
-    GOOGLE_MAPS_API_KEY: Optional[str] = os.getenv("GOOGLE_MAPS_API_KEY", None)
+    # 2. Weather API Settings
+    OPENWEATHER_API_KEY: Optional[str] = None
 
-    # Translation
-    GOOGLE_TRANSLATION_API_KEY: Optional[str] = os.getenv("GOOGLE_TRANSLATION_API_KEY", None)
+    # 3. OpenStreetMap + Leaflet Settings (replaces Google Maps API)
+    MAP_PROVIDER: str = "openstreetmap"
+    MAP_TILE_URL: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    MAP_ATTRIBUTION: str = "OpenStreetMap contributors"
+    MAP_MAX_ZOOM: int = 19
+    NOMINATIM_URL: str = "https://nominatim.openstreetmap.org/search"
+    NOMINATIM_USER_AGENT: str = "AgriSahayak/1.0 (open-source-agri-assistant)"
 
-    # App Settings
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./agrisahayak.db")
-    HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8000"))
-    BACKEND_URL: str = os.getenv("BACKEND_URL", "http://localhost:8000")
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+    # 4. IndicTrans2 Translation Settings (replaces Google Translate API)
+    TRANSLATION_PROVIDER: str = "indictrans2"
+    INDICTRANS2_MODEL: str = "ai4bharat/indictrans2-en-indic-dist-200M"
+    INDICTRANS2_API_URL: str = "http://localhost:8001/translate"
+    TRANSLATION_DEFAULT_SOURCE: str = "eng_Latn"
+    TRANSLATION_DEFAULT_TARGET: str = "asm_Beng"
+    TRANSLATION_DEVICE: str = "cpu"
 
-    # Security
-    RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "agri-sahayak-super-secret-key-change-in-production")
+    # 5. Rasa Chat / NLU Settings (optional open-source NLU & dialogue engine)
+    CHAT_PROVIDER: str = "gemini"  # "gemini" or "rasa"
+    RASA_API_URL: str = "http://localhost:5005"
+    RASA_CONFIDENCE_THRESHOLD: float = 0.55
+
+    # 6. App Settings
+    DATABASE_URL: str = "sqlite:///./agrisahayak.db"
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    BACKEND_URL: str = "http://localhost:8000"
+    CORS_ORIGINS: str = "*"
+    ENVIRONMENT: str = "development"
+    LOG_LEVEL: str = "INFO"
+
+    # 7. Security Settings
+    RATE_LIMIT_PER_MINUTE: int = 60
+    SECRET_KEY: str = "agri-sahayak-super-secret-key-change-in-production"
 
     @property
     def is_sqlite(self) -> bool:
         return self.DATABASE_URL.startswith("sqlite")
+
 
 # Instantiate settings
 settings = Settings()

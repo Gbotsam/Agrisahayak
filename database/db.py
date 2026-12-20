@@ -1,19 +1,26 @@
 import datetime
 from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, Text, JSON
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 from configs.config import settings
+
+
+def utc_now() -> datetime.datetime:
+    """Return timezone-aware UTC timestamp (replaces deprecated utcnow)."""
+    return datetime.datetime.now(datetime.timezone.utc)
+
 
 # Database Engine & Session setup
 engine = create_engine(
-    settings.DATABASE_URL, 
-    connect_args={"check_same_thread": False} if settings.is_sqlite else {}
+    settings.DATABASE_URL,
+    connect_args={"check_same_thread": False} if settings.is_sqlite else {},
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
+
 class ConversationHistory(Base):
     """Stores chat histories for the farmer assistant."""
+
     __tablename__ = "conversation_histories"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -22,10 +29,12 @@ class ConversationHistory(Base):
     content = Column(Text)
     language = Column(String(10), default="en")
     agent_used = Column(String(50), nullable=True)  # Which agent responded
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
+
 
 class DiseaseDetectionLog(Base):
     """Logs disease detections uploaded by farmers."""
+
     __tablename__ = "disease_detection_logs"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -35,10 +44,12 @@ class DiseaseDetectionLog(Base):
     confidence = Column(Float)
     image_path = Column(String(255), nullable=True)
     details = Column(JSON)  # Store description, causes, prevention, treatment, pesticide suggestion
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
+
 
 class YieldPredictionLog(Base):
     """Logs yield predictions calculated for crops."""
+
     __tablename__ = "yield_prediction_logs"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -49,10 +60,12 @@ class YieldPredictionLog(Base):
     soil_type = Column(String(50), nullable=True)
     predicted_yield = Column(Float)  # In metric tons
     confidence = Column(Float)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
+
 
 class MarketPriceCache(Base):
     """Caches fetched mandi prices to minimize external API hits."""
+
     __tablename__ = "market_price_cache"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -64,11 +77,13 @@ class MarketPriceCache(Base):
     modal_price = Column(Float)
     predicted_next_month_price = Column(Float, nullable=True)
     price_unit = Column(String(20), default="INR/Quintal")
-    updated_date = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_date = Column(DateTime, default=utc_now)
+
 
 def init_db():
     """Initializes schema and tables."""
     Base.metadata.create_all(bind=engine)
+
 
 def get_db():
     """Database dependency generator."""

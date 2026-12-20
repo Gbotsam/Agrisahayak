@@ -1,19 +1,20 @@
-<<<<<<< HEAD
-
 # AgriSahayak: An Agentic AI Farmer Assistant for Smart Agriculture
 
-AgriSahayak is a production-ready, multilingual agentic AI assistant designed to help farmers make data-driven decisions. Coordinated through Google Agent Development Kit (ADK) workflow primitives, the system connects multiple specialized, isolated AI sub-agents to provide real-time agricultural advisories.
+AgriSahayak is an open-source, production-ready, multilingual agentic AI platform designed to help farmers make data-driven decisions. It pairs a **FastAPI + Google ADK + MCP backend** with a zero-build **HTML/CSS/JS + Leaflet + Chart.js web GUI** (`frontend/`) ready for **Vercel** deployment. It supports optional open-source integrations for **Rasa** (NLU/chat), **OpenStreetMap + Leaflet** (geocoding & interactive maps), and **IndicTrans2** (self-hosted Indian language translation).
 
 ## Key Features
 
-- **Multilingual UI & Advice:** Seamless support for English and 12 major Indian languages (Hindi, Assamese, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Punjabi, Gujarati, Odia, Urdu).
-- **Crop Disease Diagnosis (Crop Doctor):** Real-time leaf disease diagnosis via photo upload, identifying symptoms, causes, prevention, and pesticide/organic treatment suggestions.
-- **Smart Fertilizer Advisor:** Calculates nutrient deficits (NPK) from soil tests and issues warnings to delay fertilization if rain is forecasted.
-- **Yield Prediction:** Calculates estimated harvest (Metric Tons) using acreage, average seasonal temperature, rainfall inputs, and soil profiles.
-- **Market & Mandi Price Index:** Tracks local mandi prices, displays historical trends, predicts next-month rates, and advises on optimal selling windows.
-- **Government Benefit Locator:** Search directory explaining eligibility, benefits, documents, and application steps for national schemes (PM-KISAN, PMFBY, KCC, Soil Health Card, PM-KUSUM).
-- **Advisory Report Generator:** Compiles farmer advisory histories into downloadable PDF, CSV, or JSON records.
-- **Model Context Protocol (MCP) Support:** Complies with Model Context Protocol standards, allowing external LLM clients to access all custom agricultural tools over standard I/O JSON-RPC.
+- **Vercel-Ready Web GUI (`frontend/`):** Responsive agriculture-themed dashboard (Light & Dark Mode) with interactive **OpenStreetMap + Leaflet** maps, **Chart.js** market/yield graphs, drag-and-drop leaf disease upload, NPK sliders, multilingual chat, and PDF/CSV/JSON report downloads.
+- **Open-Source API + MCP Backend:** Decoupled FastAPI REST API with interactive Swagger UI (`/docs`) and a standard I/O JSON-RPC `mcp_server.py` for external LLM clients.
+- **Multilingual Support (13 Languages):** Supports English, Hindi, Assamese, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Punjabi, Gujarati, Odia, and Urdu via **IndicTrans2** or **Gemini API**.
+- **Rasa Chat & NLU Integration (Optional):** Supports Rasa Open Source (`/model/parse` NLU routing and custom action server) alongside Gemini `MasterAgent` intent detection.
+- **OpenStreetMap + Leaflet Mapping:** Free Nominatim geocoding and configurable OpenStreetMap tile metadata without Google Maps billing.
+- **Crop Disease Diagnosis (`/predict-disease`):** OpenCV validation + Gemini Vision leaf disease classification with symptoms, causes, prevention, and treatment suggestions.
+- **Smart Fertilizer Advisor (`/fertilizer`):** Calculates soil NPK deficits and issues leaching warnings when rain is forecasted.
+- **Yield Prediction (`/yield`):** Estimates crop harvest (Metric Tons) using acreage, temperature, rainfall, and soil type.
+- **Market & Mandi Price Index (`/market`):** Tracks mandi rates, 6-month price trends, demand levels, and best selling windows.
+- **Government Benefit Locator (`/schemes`):** Search directory for PM-KISAN, PMFBY, KCC, Soil Health Card, and PM-KUSUM.
+- **Advisory Report Generator (`/report` & `GET /report/{session_id}`):** Exports session history as PDF, CSV, or JSON.
 
 ---
 
@@ -21,29 +22,18 @@ AgriSahayak is a production-ready, multilingual agentic AI assistant designed to
 
 ```mermaid
 graph TD
-    Client[Streamlit / API Client] -->|HTTP Request| API[FastAPI Backend]
+    Client[API Client / Rasa / Leaflet App / MCP Host] -->|HTTP Request| API[FastAPI Backend]
     API -->|Session Query| Orchestrator[WorkflowOrchestrator]
-  
-    subgraph Google ADK Workflow Engine
-        Orchestrator -->|1. Detect Intent| Master[MasterAgent]
-        Master -->|2. Generate Plan| Routing[Agent Router]
-        Routing -->|3. Parallel Execution| Exec[Execution Graph]
-      
-        Exec --> Weather[WeatherAgent]
-        Exec --> Disease[CropDiseaseAgent]
-        Exec --> Yield[YieldPredictionAgent]
-        Exec --> Market[MarketIntelligenceAgent]
-        Exec --> Fertilizer[FertilizerRecommendationAgent]
-        Exec --> Schemes[GovernmentSchemeAgent]
-      
-        Weather -.->|Passes rain forecast| Fertilizer
-        Weather -.->|Passes temperature| Yield
-      
-        Exec -->|4. Collate Logs| Synthesizer[ResponseSynthesizer]
-        Synthesizer -->|5. Translate Output| Translation[TranslationAgent]
+
+    subgraph Multi-Agent Workflow Engine
+        Orchestrator -->|1. Detect Intent| Master[MasterAgent / Rasa NLU]
+        Master -->|2. Stage 1 Parallel| Stage1[Weather / Market / Disease / Schemes]
+        Stage1 -->|3. Stage 2 Dependent| Stage2[Fertilizer / Yield]
+        Stage2 -->|4. Aggregate| Synthesizer[ResponseSynthesizer]
+        Synthesizer -->|5. Translate| Translation[IndicTrans2 / Gemini Translator]
     end
-  
-    Orchestrator <-->|Save / Retrieve| DB[(SQLite Database)]
+
+    Orchestrator <-->|Save / Retrieve| DB[(SQLite / SQLAlchemy)]
     Translation -->|6. Return Multilingual Advisory| API
 ```
 
@@ -53,21 +43,23 @@ graph TD
 
 ```
 AgriSahayak/
-├── .github/workflows/      # CI/CD pipelines (linter, pytest, docker build)
-├── backend/                # FastAPI application entry points and routing
-├── frontend/               # Streamlit UI dashboard and graphing tools
-├── database/               # Relational SQLite models and abstract repositories
+├── .github/workflows/      # CI/CD pipelines (flake8, pytest, backend Docker build)
+├── backend/                # FastAPI application entry points and REST routes
+├── frontend/               # Vercel-ready static GUI (HTML/CSS/JS + Leaflet + Chart.js)
+├── database/               # SQLite models and abstract repository layer
 ├── configs/                # Pydantic configuration loaders
-├── agents/                 # Specialized AI Agent classes (Google ADK compliant)
-├── workflows/              # Multi-agent orchestrators and dependency graphs
-├── tools/                  # Mathematical and API connection tools (weather, mandi, NPK)
-├── models/                 # OpenCV and Gemini Vision leaf classifiers
-├── docs/                   # Exhaustive project documentation
-├── tests/                  # Pytest unit, integration, and API tests
-├── docker/                 # Container Dockerfiles
+├── agents/                 # Specialized AI Agent classes (Google ADK pattern)
+├── workflows/              # Multi-agent orchestrator with parallel execution
+├── tools/                  # Weather, OSM Nominatim, Market, Yield, NPK, IndicTrans2 tools
+├── models/                 # OpenCV + Gemini Vision crop disease classifier
+├── rasa/                   # Optional Rasa Open Source NLU & custom action starter kit
+├── docs/                   # Architecture, Workflow, API, Agents, and Deployment docs
+├── tests/                  # Pytest unit, database, agent, and API tests
+├── docker/                 # Backend Dockerfile
 ├── mcp_server.py           # Model Context Protocol JSON-RPC server
+├── mcp_manifest.json       # MCP tool schema manifest
 ├── requirements.txt        # Python package declarations
-└── docker-compose.yml      # Multi-container orchestration config
+└── docker-compose.yml      # Container orchestration config
 ```
 
 ---
@@ -77,13 +69,14 @@ AgriSahayak/
 ### Prerequisites
 
 - Python 3.12+
-- Docker & Docker Compose (optional, for containerized run)
+- Docker & Docker Compose (optional, for containerized deployment)
 
 ### 1. Local Setup
 
 1. Clone the repository and navigate to the directory:
    ```bash
-   cd AgriSahayak
+   git clone https://github.com/Gbotsam/Agrisahayak.git
+   cd Agrisahayak
    ```
 2. Create and activate a virtual environment:
    ```bash
@@ -97,64 +90,80 @@ AgriSahayak/
    ```bash
    pip install -r requirements.txt
    ```
-4. Configure your environments. Duplicate `.env.example` as `.env` and fill in API keys:
+4. Copy `.env.example` to `.env` and configure your environment variables:
    ```bash
    cp .env.example .env
    ```
 
 ### 2. Environment Variables Specification
 
-| Variable Name           | Description                                                        | Mandatory / Optional                             |
-| ----------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
-| `GEMINI_API_KEY`      | Google Gemini API key to power agents and translation.             | **Mandatory** (Runs in mock mode if empty) |
-| `OPENWEATHER_API_KEY` | Access key for OpenWeather.                                        | Optional (Falls back to mock forecasts)          |
-| `GOOGLE_MAPS_API_KEY` | Access key for location geocoding.                                 | Optional (Falls back to local district map)      |
-| `DATABASE_URL`        | SQLAlchemy connection string (e.g.`sqlite:///./agrisahayak.db`). | Default is SQLite                                |
+| Variable | Description | Default / Notes |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Google Gemini API key for agents, vision & fallback translation | Optional (runs in mock mode if empty) |
+| `GEMINI_MODEL` | Gemini model ID | `gemini-2.5-flash` |
+| `OPENWEATHER_API_KEY` | OpenWeatherMap forecast API key | Optional (falls back to mock forecast) |
+| `MAP_PROVIDER` | Geocoding & map tile provider (`openstreetmap` or `local`) | `openstreetmap` |
+| `MAP_TILE_URL` | Leaflet tile URL template | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
+| `TRANSLATION_PROVIDER` | Translation backend (`indictrans2`, `gemini`, or `local`) | `gemini` (or `indictrans2` when service is running) |
+| `INDICTRANS2_API_URL` | HTTP endpoint for self-hosted IndicTrans2 microservice | `http://localhost:8001/translate` |
+| `CHAT_PROVIDER` | Intent routing backend (`gemini` or `rasa`) | `gemini` |
+| `RASA_API_URL` | Rasa server URL for `/model/parse` | `http://localhost:5005` |
+| `CORS_ORIGINS` | Comma-separated allowed CORS origins | `*` |
+| `DATABASE_URL` | SQLAlchemy connection string | `sqlite:///./agrisahayak.db` |
 
 ### 3. Launching the Services
 
-#### Run Backend
-
+#### Run FastAPI Backend
 ```bash
 uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
+- Interactive Swagger API docs: `http://localhost:8000/docs`
+- OpenAPI JSON schema: `http://localhost:8000/openapi.json`
+- Map Leaflet config: `http://localhost:8000/map-config`
 
-*Swagger docs will be available at `http://localhost:8000/docs`*
-
-#### Run Frontend
-
+#### Run Frontend GUI Locally
+Open `frontend/index.html` with **VS Code Live Server**, or serve statically with Python:
 ```bash
-streamlit run frontend/app.py
+python -m http.server 3000 -d frontend
 ```
+Then visit `http://localhost:3000`.
 
-*The browser dashboard will open at `http://localhost:8501`*
+#### Deploy Frontend to Vercel
+1. Push your repository to GitHub.
+2. In Vercel, import the repository and set **Root Directory** to `frontend` (Framework Preset: `Other`, no build command required).
+3. Deploy your FastAPI backend on Render, Railway, or Google Cloud Run, set `CORS_ORIGINS=https://your-app.vercel.app` on the backend, and enter your backend URL in the sidebar **Backend API URL** field.
+
+#### Optional: Run Rasa Server (Port 5005)
+```bash
+cd rasa
+rasa train
+rasa run --enable-api --cors "*" --port 5005
+# In another terminal for custom actions calling AgriSahayak API:
+rasa run actions --port 5055
+```
 
 ---
 
-## Docker Deployment (Multi-Container)
+## Docker Deployment
 
-You can launch both the backend and frontend microservices together using Docker Compose:
-
-1. Build and run:
-   ```bash
-   docker-compose up --build
-   ```
-2. Verify:
-   - Streamlit frontend: `http://localhost:8501`
-   - FastAPI backend: `http://localhost:8000`
+Build and start the backend container:
+```bash
+docker-compose up --build
+```
+The FastAPI API and Swagger UI will be available at `http://localhost:8000/docs`.
 
 ---
 
 ## Model Context Protocol (MCP) Usage
 
-To register the AgriSahayak toolset with Claude Desktop or Cursor, append the following block to your MCP config settings:
+To register the AgriSahayak toolset with Claude Desktop, Cursor, or another MCP client:
 
 ```json
 {
   "mcpServers": {
     "agrisahayak": {
       "command": "python",
-      "args": ["/absolute/path/to/AgriSahayak/mcp_server.py"],
+      "args": ["/absolute/path/to/Agrisahayak/mcp_server.py"],
       "env": {
         "GEMINI_API_KEY": "your_key_here"
       }
@@ -167,22 +176,19 @@ To register the AgriSahayak toolset with Claude Desktop or Cursor, append the fo
 
 ## Verification & Testing
 
-Run our isolated test suite to verify configuration validity:
-
+Run the automated test suite:
 ```bash
-pytest
+pytest -v
 ```
+
+---
 
 ## Future Scope
 
-- Integrate offline lightweight CNN models for disease detection on low-connectivity devices.
-- Connect agricultural IoT sensors for real-time automated soil moisture and NPK telemetry.
-- Support voice queries in Indian dialects.
+- Integrate lightweight on-device CNN models for offline leaf disease detection.
+- Connect agricultural IoT sensors for automated soil moisture and NPK telemetry.
+- Add speech-to-text voice query support for regional Indian dialects.
 
 ## License
 
-Distributed under the MIT License. See [LICENSE](file:///c:/Users/Grey/OneDrive/Desktop/Kaggle/LICENSE) for more details.
-================================================================
-
-
-...your local Agrisahayak content ...
+Distributed under the MIT License. See [LICENSE](LICENSE) for more details.

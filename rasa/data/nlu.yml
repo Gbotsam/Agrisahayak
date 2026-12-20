@@ -1,0 +1,50 @@
+version: "3.1"
+
+nlu:
+  - intent: greet
+    examples: |
+      - hello
+      - hi
+      - namaste
+      - good morning
+
+  - intent: weather
+    examples: |
+      - will it rain tomorrow in [Ludhiana](location)
+      - what is the weather forecast for [Pune](location)
+      - is there any storm expected in [Guwahati](location)
+      - temperature and humidity today in [Patna](location)
+
+  - intent: market
+    examples: |
+      - what is the mandi price for [rice](crop)
+      - show me [wheat](crop) market rate in [Ludhiana](location)
+      - when should I sell my [tomato](crop) harvest
+      - current [cotton](crop) prices
+
+  - intent: crop_disease
+    examples: |
+      - my [rice](crop) leaves have yellow spots
+      - why are [tomato](crop) leaves turning brown and curling
+      - how to treat rust on [wheat](crop)
+      - pest attack on [maize](crop) crop
+
+  - intent: fertilizer
+    examples: |
+      - what fertilizer should I use for [rice](crop)
+      - NPK dosage recommendation for [wheat](crop)
+      - should I apply urea to [cotton](crop) today
+      - organic manure options for [potato](crop)
+
+  - intent: yield
+    examples: |
+      - predict [wheat](crop) yield for my farm
+      - how many tons of [rice](crop) can I harvest
+      - estimate production for [maize](crop)
+
+  - intent: government_schemes
+    examples: |
+      - what subsidy can I apply for
+      - tell me about PM-KISAN eligibility
+      - how to get Kisan Credit Card loan
+      - crop insurance details under PMFBY
