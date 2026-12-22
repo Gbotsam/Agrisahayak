@@ -21,10 +21,11 @@ class Settings(BaseSettings):
 
     # 1. Gemini & AI APIs
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
-    # 2. Weather API Settings
+    # 2. Weather & Market Data API Settings
     OPENWEATHER_API_KEY: Optional[str] = None
+    DATA_GOV_API_KEY: Optional[str] = None  # data.gov.in Agmarknet live mandi prices
 
     # 3. OpenStreetMap + Leaflet Settings (replaces Google Maps API)
     MAP_PROVIDER: str = "openstreetmap"
